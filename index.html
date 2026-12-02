@@ -418,6 +418,32 @@
   .exp-launch{flex:1;padding:13px;border-radius:11px;border:1px solid var(--prep);background:var(--prep);color:var(--canvas);font-family:inherit;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;text-align:center;text-decoration:none;}
   .exp-launch:active{transform:scale(.97);}
   .backup-status{font-size:13px;line-height:1.4;margin-top:11px;min-height:1.2em;}
+  /* strength session sheet: pair cards, one row of kg/reps inputs per round, rest bar */
+  .sc-pair{background:var(--canvas-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;}
+  .sc-ex{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;margin-top:4px;}
+  .sc-ex .tg{color:var(--prep);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .sc-hint{font-size:12px;color:var(--steel);line-height:1.35;margin-top:1px;}
+  .sc-row{display:grid;grid-template-columns:16px 1fr 1fr 46px;gap:8px;align-items:center;margin-top:8px;}
+  .sc-row.hd{font-size:11px;color:var(--steel);text-transform:uppercase;letter-spacing:.05em;margin-top:10px;}
+  .sc-row .rn{color:var(--steel);font-weight:700;font-size:13px;}
+  .sc-cell{display:flex;align-items:center;gap:4px;min-width:0;}
+  .sc-cell i{font-style:normal;color:var(--steel);font-size:12px;}
+  .sc-in{width:100%;min-width:0;padding:11px 2px;text-align:center;border-radius:9px;background:var(--canvas);color:var(--tape);border:1px solid var(--line);font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;}
+  .sc-in::-webkit-inner-spin-button,.sc-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+  .sc-tick{height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--steel);font-size:20px;cursor:pointer;}
+  .sc-row.done .sc-tick{background:var(--rest);border-color:var(--rest);color:#fff;}
+  .sc-row.done .sc-in{opacity:.6;}
+  .sc-chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;}
+  .sc-chk input{width:22px;height:22px;accent-color:var(--rest);}
+  .sc-cond{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
+  .sc-cond label{font-size:11px;color:var(--steel);text-transform:uppercase;letter-spacing:.05em;}
+  .sc-hist{font-size:13px;line-height:1.5;color:var(--steel);padding:8px 0;border-top:1px solid var(--line);}
+  .sc-hist b{color:var(--tape);}
+  .sc-bar{display:none;align-items:center;gap:12px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--prep);background:var(--canvas-2);}
+  .sc-bar.show{display:flex;}
+  .sc-bar .lbl{flex:1;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:14px;}
+  .sc-bar b{font-family:"Anton";font-weight:400;font-size:30px;color:var(--prep);font-variant-numeric:tabular-nums;}
+  .sc-bar button{border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--tape);font-family:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:13px;padding:11px 14px;cursor:pointer;}
   .backup-status.ok{color:var(--rest);}
   .backup-status.err{color:var(--work);}
 
@@ -964,6 +990,16 @@
   </div>
 </div>
 
+<!-- STRENGTH SESSION: self-paced lifting with a set log, in the Setup sheet's shell -->
+<div class="sheet" id="scSheet">
+  <div class="sheet-head">
+    <h2>Strength</h2>
+    <button class="close" id="scClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="sheet-body" id="scBody"></div>
+  <div class="sc-bar" id="scBar"><span class="lbl" id="scBarLbl"></span><b id="scBarClock"></b><button id="scBarSkip">Skip</button></div>
+</div>
+
 <!-- SESSION SUMMARY -->
 <div id="summary">
   <div class="sum-card">
@@ -1227,7 +1263,31 @@
       {label:"Round 4", work:180, rest:60, focus:"all", format:"combos"},
       {label:"Round 5", work:180, rest:60, focus:"all", format:"shadow"},
       {label:"Round 6", work:180, rest:0,  focus:"all", format:"kettlebell"}
-    ]}}
+    ]}},
+    /* The strength session's finisher: bell, ten-second shout and count back
+       in only, with the circuit to cycle held on screen (cfg.quietNote). */
+    {id:"fightrounds",label:"Fight rounds",sub:"3 × 3:00",cfg:{mode:"uniform",rounds:3,work:180,rest:60,format:"quiet",
+      quietNote:"10 swings · 5 push-ups · 5 goblet squats · cycle until the bell"}}
+  ];
+  /* Strength session (S&C): self-paced pairs, logged set by set. w/r are the
+     first-guess load and reps a set is pre-filled with until there is a logged
+     session to copy from; rest is [ready, go] seconds (one bell, then two). */
+  const SC_WARM = ["KB halos","Hip hinges","Glute bridges","World's greatest stretch"];
+  const SC_BLOCKS = [
+    {title:"Strength", rounds:3, rest:[60,90], note:"3 rounds per pair, 60 to 90s rest. Starting loads are a first guess: finish every set with 2 reps in the tank.", pairs:[
+      [{id:"goblet",  name:"Goblet squat",                   tg:"6-8",       w:20, r:8, hint:"20 kg KB, move to a 25-30 kg DB when it gets easy"},
+       {id:"row",     name:"Single-arm DB row",              tg:"8/side",    w:20, r:8, hint:"20-25 kg"}],
+      [{id:"rdl",     name:"DB Romanian deadlift",           tg:"8",         w:20, r:8, hint:"2 × 20 kg, log one bell"},
+       {id:"hkpress", name:"Half-kneeling single-arm press", tg:"6/side",    w:12, r:6, hint:"12-16 kg"}],
+      [{id:"lunge",   name:"DB reverse lunge",               tg:"6-8/side",  w:12, r:8, hint:"2 × 12-16 kg, log one bell"},
+       {id:"carry",   name:"Suitcase carry",                 tg:"30 m/side", w:25, r:30, unit:"m", hint:"25-30 kg DB"}]
+    ]},
+    {title:"Accessories", rounds:2, rest:[45,45], note:"2 rounds per pair, 45s rest. Rotation, rear shoulders and direct arm work.", pairs:[
+      [{id:"woodchop",name:"DB woodchop low to high",        tg:"8/side",    w:8,  r:8,  hint:"8-12 kg"},
+       {id:"revfly",  name:"Bent-over reverse fly",          tg:"12",        w:5,  r:12, hint:"5-8 kg"}],
+      [{id:"hammer",  name:"Hammer curl (optional)",         tg:"10",        w:12, r:10, hint:"12-16 kg"},
+       {id:"triext",  name:"Overhead triceps extension",     tg:"10",        w:14, r:10, hint:"one DB, 14-20 kg"}]
+    ]}
   ];
   const PRESETS_VER = 12;
   const MOVE_VER = 4;
@@ -2711,7 +2771,7 @@
   document.addEventListener("visibilitychange",()=>{
     if(document.visibilityState!=="visible") return;
     duckOtherAudio();
-    if(running) acquireWake();
+    if(running || $("scSheet").classList.contains("open")) acquireWake();
   });
 
   /* ---------- schedule build ---------- */
@@ -2787,6 +2847,7 @@
       }
       stateLabel.textContent = seg.label;
       idleHint.style.display="none";
+      if(currentFormat==="quiet" && cfg.quietNote){ comboNumbers.innerHTML=""; comboNames.textContent = cfg.quietNote; }
       // a bell round has no stance — don't show one, and don't burn a turn
       const st = isKB ? null : stanceFor(boxCount); currentStance = st; updateStanceBadge(st);
       const fmtSay = currentFormat!=="combos" ? `. ${FORMAT_LABEL[currentFormat].split(" (")[0]}` : "";
@@ -3087,7 +3148,7 @@
   });
   resetBtn.addEventListener("click", reset);
   // Visible build tag so it's obvious which version is loaded (caching check).
-  const APP_VERSION = "v55";   // keep in step with CACHE in sw.js
+  const APP_VERSION = "v56";   // keep in step with CACHE in sw.js
   $("appVersion").textContent = "Coach Fred " + APP_VERSION;
   // the HUD status line shows the loaded build instead of decorative hex
   document.querySelector(".hud-sys").innerHTML = "SYS<b>//</b>" + APP_VERSION.toUpperCase();
@@ -3334,7 +3395,7 @@
     ).join("");
     $("workoutGrid").innerHTML = mine + WORKOUTS.map(w=>
       `<button class="wk${w.id===activeWorkout?" on":""}" data-wk="${w.id}"><div class="nm">${w.label}</div><div class="sub">${w.sub}</div></button>`
-    ).join("");
+    ).join("") + `<button class="wk" data-sc="1"><div class="nm">Strength</div><div class="sub">${store.get("coachfred.sc") ? "in progress" : "lift + log sets"}</div></button>`;
   }
   // Snapshot the whole current setup as a personal Quick start chip. Rides in
   // the .coach backup (it lives in cfg) and is shareable as a .workout file.
@@ -3378,6 +3439,7 @@
     const before = {level:cfg.level, pace:cfg.pace, format:cfg.format, callStyle:cfg.callStyle};
     cfg.prep = 10; // reset to default; presets that want it set it below
     cfg.kbFocus = null; // single-exercise lock (Swing Tabata) is per-preset, never sticky
+    cfg.quietNote = null; // same for the Fight rounds circuit caption
     Object.assign(cfg, JSON.parse(JSON.stringify(w.cfg)));
     activeWorkout = id;
     save(); initUI(); renderProgram();
@@ -3490,9 +3552,10 @@
       save(); renderWorkouts();
       return;
     }
-    const b=e.target.closest("button"); if(b) applyWorkout(b.dataset.wk);
+    const b=e.target.closest("button");
+    if(b && b.dataset.sc) scOpen(); else if(b) applyWorkout(b.dataset.wk);
   });
-  $("sFormat").addEventListener("change", e=>{ cfg.format=e.target.value; cfg.kbFocus=null; activeWorkout=null; renderWorkouts(); syncFormatUI(); save(); if(phase==="idle") reset(); });
+  $("sFormat").addEventListener("change", e=>{ cfg.format=e.target.value; cfg.kbFocus=null; cfg.quietNote=null; activeWorkout=null; renderWorkouts(); syncFormatUI(); save(); if(phase==="idle") reset(); });
   $("sDrillCombo").addEventListener("change", e=>{ cfg.drillComboId=e.target.value; save(); if(phase==="idle") reset(); });
   $("sFatigue").addEventListener("change", e=>{ cfg.fatigueOn=e.target.checked; save(); });
   $("sBell").addEventListener("change", e=>{ cfg.bellOn=e.target.checked; save(); if(cfg.bellOn){ ensureAudio(); playBell(1); } });
@@ -4095,7 +4158,9 @@
         ? (e.camera.thrown!=null ? ` · saw ${e.camera.thrown}`
            : e.camera.drops ? ` · guard dropped ${e.camera.drops}×` : ` · guard stayed up`)
         : "";
-      const big = e.reaction
+      const big = e.lift
+        ? `${+e.lift.sets||0}<small>sets lifted</small>`
+        : e.reaction
         ? `${e.reaction.best}<small>ms best · ${e.reaction.reps} slips</small>`
         : (!e.rounds && e.camera)
         ? `${e.camera.thrown}<small>thrown${e.camera.landed?` · ${e.camera.landed} landed`:""}</small>`
@@ -4131,11 +4196,158 @@
     $("sumStreak").textContent = line;
     $("summary").classList.add("show");
   }
-  $("sumDone").addEventListener("click", ()=> $("summary").classList.remove("show"));
-  $("sumLog").addEventListener("click", ()=>{
+  $("sumDone").addEventListener("click", ()=>{
     $("summary").classList.remove("show");
+    if(scReturn){ scReturn=false; scOpen(); }   // fight rounds done: back to the strength log for the scores
+  });
+  $("sumLog").addEventListener("click", ()=>{
+    $("summary").classList.remove("show"); scReturn=false;
     tutOpenPane("more");
     const acc=$("logAcc"); if(acc){ acc.open=true; renderHistory(); acc.scrollIntoView({block:"center"}); }
+  });
+
+  /* ---------- strength session (S&C): self-paced sets, a rest timer, a set log ----------
+     Lifting doesn't run on the round clock, so it gets its own sheet: tick a
+     round off and the rest countdown starts. The session in progress lives in
+     its own storage key, so a reload mid-gym loses nothing; finished sessions
+     go to stats.lifts and ride in the .coach backup with the rest of stats. */
+  let scReturn = false;   // fight rounds were launched from the sheet: come back to it after the summary
+  const SC_EX = SC_BLOCKS.flatMap(b=>b.pairs.flat());
+  // Every number that reaches the page goes through here: logs can arrive from an imported backup.
+  const scNum = (v, d) => { const n = parseFloat(v); return isFinite(n) && n>=0 ? n : d; };
+  const scFresh = () => ({warm:[], sets:{}, done:{}, cond:{kind:"kb", sw:20, sq:12, r:[]}});
+  let scDraft = (()=>{ try{ return Object.assign(scFresh(), JSON.parse(store.get("coachfred.sc")||"{}")); }catch(e){ return scFresh(); } })();
+  const scSave = () => store.set("coachfred.sc", JSON.stringify(scDraft));
+  // the most recent logged sets for an exercise, as [[kg, reps], ...]
+  function scLast(id){
+    const l = (stats.lifts||[]).find(x=>x && x.sets && Array.isArray(x.sets[id]) && x.sets[id].length);
+    return l ? {t:l.t, sets:l.sets[id].filter(Array.isArray)} : null;
+  }
+  // What a set's box holds: this session's entry, else last time's, else the first guess.
+  function scVal(ex, i, k){
+    const d = (scDraft.sets[ex.id]||[])[i], last = scLast(ex.id);
+    const prev = last && (last.sets[i] || last.sets[last.sets.length-1]);
+    return scNum(d && d[k], scNum(prev && prev[k==="w"?0:1], ex[k]));
+  }
+  function scSetsText(sets, unit){
+    const u = unit ? " "+unit : "", ws = [...new Set(sets.map(x=>scNum(x[0],0)))];
+    return ws.length===1 ? `${ws[0]} kg × ${sets.map(x=>scNum(x[1],0)+u).join(", ")}`
+                         : sets.map(x=>`${scNum(x[0],0)} kg × ${scNum(x[1],0)}${u}`).join(", ");
+  }
+  const scCondText = c => {
+    const r = (Array.isArray(c.r) ? c.r : []).map(v=>scNum(v,null)).filter(v=>v!=null).join(", ");
+    return c.kind==="cardio" ? `bike / row ${r}` : `${r} cycles · swings ${scNum(c.sw,0)} kg · squats ${scNum(c.sq,0)} kg`;
+  };
+  function scRender(msg, kind){
+    const box = (ex,i,k) => `<input class="sc-in" type="number" inputmode="decimal" min="0" step="${k==="w"?"0.5":"1"}" `+
+      `aria-label="${ex.name} ${k==="w"?"kg":(ex.unit||"reps")}, round ${i+1}" data-ex="${ex.id}" data-i="${i}" data-k="${k}" value="${scVal(ex,i,k)}">`;
+    const cell = (ex,i) => `<div class="sc-cell">${box(ex,i,"w")}<i>×</i>${box(ex,i,"r")}</div>`;
+    const exHead = (ex,tag) => { const last = scLast(ex.id);
+      return `<div class="sc-ex"><span>${tag} · ${ex.name}</span><span class="tg">× ${ex.tg}</span></div>`+
+        `<div class="sc-hint">${ex.hint}${last ? ` · last (${histWhen(last.t)}): ${scSetsText(last.sets, ex.unit)}` : ""}</div>`; };
+    const warm = `<div class="field"><div class="field-label"><span>Warm-up</span><span class="val" style="font-size:15px;">5 min</span></div>`+
+      SC_WARM.map((w,i)=>`<label class="sc-chk"><input type="checkbox" data-warm="${i}"${scDraft.warm[i]?" checked":""}>${esc(w)}</label>`).join("")+
+      `<div class="backup-row" style="margin-top:8px;"><button data-act="warm">Start 5:00 timer</button></div></div>`;
+    const blocks = SC_BLOCKS.map((b,bi)=>`<div class="field"><div class="field-label"><span>${b.title}</span></div>`+
+      `<div class="note" style="margin-top:0;">${b.note}</div>`+
+      b.pairs.map((p,pi)=>{ const key = bi+"."+pi, done = scDraft.done[key]||[];
+        return `<div class="sc-pair">${exHead(p[0],"A")}${exHead(p[1],"B")}`+
+          `<div class="sc-row hd"><span></span><span>A · kg × ${p[0].unit||"reps"}</span><span>B · kg × ${p[1].unit||"reps"}</span><span></span></div>`+
+          Array.from({length:b.rounds}, (_,i)=>`<div class="sc-row${done[i]?" done":""}"><span class="rn">${i+1}</span>${cell(p[0],i)}${cell(p[1],i)}`+
+            `<button class="sc-tick" data-tick="${key}" data-i="${i}" aria-label="Round ${i+1} done" aria-pressed="${!!done[i]}">&#10003;</button></div>`).join("")+
+          `</div>`; }).join("")+`</div>`).join("");
+    const c = scDraft.cond, kb = c.kind!=="cardio", lastC = (stats.lifts||[]).find(x=>x && x.cond);
+    const cin = (k,lbl,v) => `<div><label>${lbl}<input class="sc-in" type="number" inputmode="decimal" min="0" step="0.5" data-cond="${k}" value="${v}"></label></div>`;
+    const cond = `<div class="field"><div class="field-label"><span>Conditioning</span><span class="val" style="font-size:15px;">3 × 3:00 · 1:00 rest</span></div>`+
+      `<div class="note" style="margin-top:0;">Fight rounds. Cycle until the bell: <b>10 KB swings</b> (20 kg, or 16 kg while the hinge beds in), <b>5 push-ups</b>, <b>5 goblet squats or thrusters</b> (12-16 kg). Or do the rounds on the assault bike or rower.</div>`+
+      `<div class="backup-row" style="margin-top:12px;"><button data-act="fight">Start fight rounds</button></div>`+
+      `<div class="seg" style="margin-top:12px;"><button data-kind="kb" class="${kb?"on":""}">KB circuit</button><button data-kind="cardio" class="${kb?"":"on"}">Bike / row</button></div>`+
+      (kb ? `<div class="sc-cond">${cin("sw","Swing kg",scNum(c.sw,20))}${cin("sq","Squat kg",scNum(c.sq,12))}</div>` : "")+
+      `<div class="sc-cond">${[0,1,2].map(i=>cin("r"+i, `Rd ${i+1} ${kb?"cycles":"cals / m"}`, scNum(c.r[i],""))).join("")}</div>`+
+      (lastC ? `<div class="sc-hint" style="margin-top:8px;">Last (${histWhen(lastC.t)}): ${scCondText(lastC.cond)}</div>` : "")+`</div>`;
+    const lifts = stats.lifts||[];
+    const hist = lifts.slice(0,10).map(l=>`<div class="sc-hist"><b>${histWhen(l.t)}</b><br>`+
+      SC_EX.filter(ex=>l.sets && Array.isArray(l.sets[ex.id])).map(ex=>`${ex.name}: ${scSetsText(l.sets[ex.id].filter(Array.isArray), ex.unit)}`)
+        .concat(l.cond ? [`Fight rounds: ${scCondText(l.cond)}`] : []).join("<br>")+`</div>`).join("");
+    $("scBody").innerHTML = warm + blocks + cond +
+      `<div class="field"><div class="backup-row"><button data-act="finish">Finish &amp; log session</button></div>`+
+      `<div class="backup-status ${kind||"ok"}" id="scStatus">${msg||""}</div></div>`+
+      `<details class="acc"><summary><span class="acc-t">Lift log</span><span class="cnt">${lifts.length} session${lifts.length===1?"":"s"}</span></summary>`+
+      `<div class="acc-body">${hist || '<div class="log-empty">No lifts logged yet. Finish a session and it lands here.</div>'}</div></details>`;
+  }
+  let scTick = null;
+  function scStopTimer(){ clearInterval(scTick); scTick=null; $("scBar").classList.remove("show"); }
+  // rest is [ready, go] seconds: one bell when the rest window opens, the
+  // 3-2-1 count back in and two bells when it shuts. Speakers go back after each cue.
+  function scTimer([ready, go], label, cue){
+    scStopTimer(); ensureAudio();
+    const t0 = Date.now(); let rung = ready>=go, cd = 3;
+    $("scBarLbl").textContent = label; $("scBar").classList.add("show");
+    say(cue, "calm"); lendSoon(2500);
+    const paint = ()=>{
+      const left = go - (Date.now()-t0)/1000;
+      if(left<=0){ scStopTimer(); playBell(2); buzz([180,80,180]); lendSoon(1500); return; }
+      if(!rung && left<=go-ready){ rung=true; playBell(1); buzz(120); lendSoon(1500); $("scBarLbl").textContent="Go when ready"; }
+      if(cd>0 && left<=cd){ say(String(cd), "firm"); cd--; }
+      $("scBarClock").textContent = fmtS(Math.ceil(left));
+    };
+    paint(); scTick = setInterval(paint, 250);
+  }
+  function scOpen(){ hideWkToast(); scRender(); $("scSheet").classList.add("open"); acquireWake(); }
+  function scClose(){ scStopTimer(); $("scSheet").classList.remove("open"); if(!running) releaseWake(); renderWorkouts(); }
+  function scStatus(msg, kind){ const el=$("scStatus"); el.textContent=msg; el.className="backup-status "+kind; }
+  // The finisher runs on the real round timer (bell, ten-second shout, count
+  // back in), then the summary's Done button returns here for the scores.
+  function scFight(){
+    if(phase!=="idle" && phase!=="done"){ scStatus("Reset the round timer first: a session is still running.", "err"); return; }
+    scDraft.fought = true; scSave(); scReturn = true;
+    scClose(); applyWorkout("fightrounds"); hideWkToast(); sheet.classList.remove("open");
+    startBtn.click();
+  }
+  function scFinish(){
+    const sets = {}; let n = 0;
+    SC_BLOCKS.forEach((b,bi)=>b.pairs.forEach((p,pi)=>(scDraft.done[bi+"."+pi]||[]).forEach((d,i)=>{
+      if(!d || i>=b.rounds) return;
+      n++; p.forEach(ex=>(sets[ex.id] = sets[ex.id]||[]).push([scVal(ex,i,"w"), scVal(ex,i,"r")]));
+    })));
+    const c = scDraft.cond, scores = c.r.map(v=>scNum(v,null)).filter(v=>v!=null);
+    const cond = scores.length ? {kind:c.kind==="cardio"?"cardio":"kb", sw:scNum(c.sw,0), sq:scNum(c.sq,0), r:scores} : null;
+    if(!n && !cond){ scStatus("Tick off a round first.", "err"); return; }
+    stats.lifts = stats.lifts||[];
+    stats.lifts.unshift({t:Date.now(), sets, cond});
+    if(stats.lifts.length>100) stats.lifts.length = 100;   // keep the log bounded
+    if(!scDraft.fought) onSessionComplete();               // fight rounds already counted the day
+    stats.history = stats.history||[];
+    stats.history.unshift({t:Date.now(), rounds:0, workSecs:0, structure:"Strength", format:"S&C session", lift:{sets:n*2}});
+    if(stats.history.length>60) stats.history.length = 60;
+    awardBadges(); saveStats();
+    scDraft = scFresh(); store.set("coachfred.sc", "");
+    scStopTimer(); say("Session complete. Good work.", "warm"); lendSoon(3000);
+    renderStats(); renderHistory();
+    scRender(`Logged ${n*2} sets. Good work.`);
+  }
+  $("scClose").addEventListener("click", scClose);
+  $("scBarSkip").addEventListener("click", scStopTimer);
+  $("scBody").addEventListener("input", e=>{
+    const t = e.target, d = t.dataset;
+    if(d.ex){ const a = scDraft.sets[d.ex] = scDraft.sets[d.ex]||[]; (a[d.i] = a[d.i]||{})[d.k] = t.value; }
+    else if(d.cond){ if(/^r\d$/.test(d.cond)) scDraft.cond.r[+d.cond[1]] = t.value; else scDraft.cond[d.cond] = t.value; }
+    else if(d.warm) scDraft.warm[d.warm] = t.checked;
+    scSave();
+  });
+  $("scBody").addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    const d = b.dataset;
+    if(d.tick){
+      const a = scDraft.done[d.tick] = scDraft.done[d.tick]||[];
+      a[d.i] = !a[d.i]; scSave();
+      b.parentElement.classList.toggle("done", a[d.i]); b.setAttribute("aria-pressed", a[d.i]);
+      if(a[d.i]) scTimer(SC_BLOCKS[+d.tick.split(".")[0]].rest, "Rest", "Rest"); else scStopTimer();
+    }
+    else if(d.kind){ scDraft.cond.kind = d.kind; scSave(); scRender(); }
+    else if(d.act==="warm") scTimer([300,300], "Warm-up", "Warm up, nice and loose");
+    else if(d.act==="fight") scFight();
+    else if(d.act==="finish") scFinish();
   });
 
   /* ---------- help poppers: collapse the explanatory notes behind a tap ---------- */
