@@ -65,12 +65,14 @@ heavy-bag interval work, FightCamp's HIIT/Tabata/EMOM guidance):
 ## Strength session
 **Setup → Workout → Quick start → Strength** opens a self-paced lifting sheet.
 The plan is one full-body dumbbell and kettlebell session: a 5 minute warm-up,
-three strength pairs (3 rounds each), two accessory pairs (2 rounds each), and
+three strength groups (3 rounds each), two accessory pairs (2 rounds each), and
 fight rounds to finish.
 
-- Each round has a kg box and a reps box per lift. They start at the plan's
-  first-guess loads, then at whatever you logged last time.
-- Tick a round off and the rest timer starts: 60 to 90s for strength (one bell
+- Each lift has a line of kg × reps boxes, one pair of boxes per round. They
+  start at the plan's first-guess loads, then at whatever you logged last time.
+- Two lifts have a stand-in for missing kit (**No cable: DB pullover**,
+  **No step: B-stance goblet squat**). The stand-in keeps its own log.
+- Tick a round off under its column and the rest timer starts: 60 to 90s for strength (one bell
   when the window opens, 3-2-1 and two bells when it shuts), 45s for
   accessories. Bells follow the **Ring bell** setting; the count is spoken.
 - **Start fight rounds** runs 3 × 3:00 on the main round timer. **Done** on the

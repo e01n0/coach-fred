@@ -420,19 +420,19 @@
   .backup-status{font-size:13px;line-height:1.4;margin-top:11px;min-height:1.2em;}
   /* strength session sheet: pair cards, one row of kg/reps inputs per round, rest bar */
   .sc-pair{background:var(--canvas-2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;}
-  .sc-ex{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;margin-top:4px;}
+  .sc-ex{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:15px;}
   .sc-ex .tg{color:var(--prep);white-space:nowrap;font-variant-numeric:tabular-nums;}
   .sc-hint{font-size:12px;color:var(--steel);line-height:1.35;margin-top:1px;}
-  .sc-row{display:grid;grid-template-columns:16px 1fr 1fr 46px;gap:8px;align-items:center;margin-top:8px;}
-  .sc-row.hd{font-size:11px;color:var(--steel);text-transform:uppercase;letter-spacing:.05em;margin-top:10px;}
-  .sc-row .rn{color:var(--steel);font-weight:700;font-size:13px;}
-  .sc-cell{display:flex;align-items:center;gap:4px;min-width:0;}
+  .sc-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:6px;}
+  .sc-ex{margin-top:12px;} .sc-ex:first-child{margin-top:0;}
+  .sc-cell{display:flex;align-items:center;gap:3px;min-width:0;}
   .sc-cell i{font-style:normal;color:var(--steel);font-size:12px;}
-  .sc-in{width:100%;min-width:0;padding:11px 2px;text-align:center;border-radius:9px;background:var(--canvas);color:var(--tape);border:1px solid var(--line);font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;}
+  .sc-in{width:100%;min-width:0;padding:11px 1px;text-align:center;border-radius:9px;background:var(--canvas);color:var(--tape);border:1px solid var(--line);font-family:inherit;font-size:16px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield;}
   .sc-in::-webkit-inner-spin-button,.sc-in::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
-  .sc-tick{height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--steel);font-size:20px;cursor:pointer;}
-  .sc-row.done .sc-tick{background:var(--rest);border-color:var(--rest);color:#fff;}
-  .sc-row.done .sc-in{opacity:.6;}
+  .sc-in.done{opacity:.6;}
+  .sc-tick{height:44px;margin-top:6px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--steel);font-family:inherit;font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;}
+  .sc-tick.done{background:var(--rest);border-color:var(--rest);color:#fff;}
+  .sc-swap{margin-top:5px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--steel);font-family:inherit;font-weight:700;font-size:11px;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;}
   .sc-chk{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;}
   .sc-chk input{width:22px;height:22px;accent-color:var(--rest);}
   .sc-cond{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;}
@@ -1269,26 +1269,34 @@
     {id:"fightrounds",label:"Fight rounds",sub:"3 × 3:00",cfg:{mode:"uniform",rounds:3,work:180,rest:60,format:"quiet",
       quietNote:"10 swings · 5 push-ups · 5 goblet squats · cycle until the bell"}}
   ];
-  /* Strength session (S&C): self-paced pairs, logged set by set. w/r are the
-     first-guess load and reps a set is pre-filled with until there is a logged
-     session to copy from; rest is [ready, go] seconds (one bell, then two). */
+  /* Strength session (S&C): self-paced groups of lifts, logged set by set.
+     w/r are the first-guess load and reps a set is pre-filled with until there
+     is a logged session to copy from (no w = no guess, the box starts empty);
+     rest is [ready, go] seconds (one bell, then two). alt is the stand-in lift
+     for missing kit: it has its own id, so its own log. */
   const SC_WARM = ["KB halos","Hip hinges","Glute bridges","World's greatest stretch"];
   const SC_BLOCKS = [
-    {title:"Strength", rounds:3, rest:[60,90], note:"3 rounds per pair, 60 to 90s rest. Starting loads are a first guess: finish every set with 2 reps in the tank.", pairs:[
-      [{id:"goblet",  name:"Goblet squat",                   tg:"6-8",       w:20, r:8, hint:"20 kg KB, move to a 25-30 kg DB when it gets easy"},
-       {id:"row",     name:"Single-arm DB row",              tg:"8/side",    w:20, r:8, hint:"20-25 kg"}],
-      [{id:"rdl",     name:"DB Romanian deadlift",           tg:"8",         w:20, r:8, hint:"2 × 20 kg, log one bell"},
-       {id:"hkpress", name:"Half-kneeling single-arm press", tg:"6/side",    w:12, r:6, hint:"12-16 kg"}],
-      [{id:"lunge",   name:"DB reverse lunge",               tg:"6-8/side",  w:12, r:8, hint:"2 × 12-16 kg, log one bell"},
-       {id:"carry",   name:"Suitcase carry",                 tg:"30 m/side", w:25, r:30, unit:"m", hint:"25-30 kg DB"}]
+    {title:"Strength", rounds:3, rest:[60,90], note:"3 rounds per group, 60 to 90s rest. Starting loads are a first guess: finish every set with 2 reps in the tank.", groups:[
+      [{id:"pushpress",name:"DB push press",              tg:"5-6",       w:14, r:6,  hint:"2 × 14-18 kg, log one bell. Explosive, done first while fresh"},
+       {id:"goblet",   name:"Goblet squat",               tg:"6-8",       w:20, r:8,  hint:"20 kg KB, move to a 25-30 kg DB when it gets easy"},
+       {id:"row",      name:"Single-arm DB row",          tg:"8/side",    w:20, r:8,  hint:"20-25 kg"}],
+      [{id:"rdl",      name:"DB Romanian deadlift",       tg:"8",         w:20, r:8,  hint:"2 × 20 kg, log one bell"},
+       {id:"bench",    name:"DB bench press",             tg:"8-10",      w:16, r:10, hint:"2 × 16-22 kg, log one bell"},
+       {id:"pulldown", name:"Lat pulldown",               tg:"8-10",            r:10, hint:"Log the stack weight",
+        altIf:"No cable", alt:{id:"pullover", name:"DB pullover", tg:"10", w:14, r:10, hint:"14-18 kg"}}],
+      [{id:"stepup",   name:"DB step-up",                 tg:"6-8/side",  w:10, r:8,  hint:"30-40 cm step, 2 × 10-14 kg, log one bell. Progress by load first, then step height, then a 3 second lowering phase",
+        altIf:"No step", alt:{id:"bstance", name:"B-stance goblet squat", tg:"8/side", w:16, r:8, hint:"16-20 kg"}},
+       {id:"carry",    name:"Suitcase carry",             tg:"30 m/side", w:25, r:30, unit:"m", hint:"25-30 kg DB"}]
     ]},
-    {title:"Accessories", rounds:2, rest:[45,45], note:"2 rounds per pair, 45s rest. Rotation, rear shoulders and direct arm work.", pairs:[
-      [{id:"woodchop",name:"DB woodchop low to high",        tg:"8/side",    w:8,  r:8,  hint:"8-12 kg"},
-       {id:"revfly",  name:"Bent-over reverse fly",          tg:"12",        w:5,  r:12, hint:"5-8 kg"}],
-      [{id:"hammer",  name:"Hammer curl (optional)",         tg:"10",        w:12, r:10, hint:"12-16 kg"},
-       {id:"triext",  name:"Overhead triceps extension",     tg:"10",        w:14, r:10, hint:"one DB, 14-20 kg"}]
+    {title:"Accessories", rounds:2, rest:[45,45], note:"2 rounds per pair, 45s rest. Rotation, rear shoulders and direct arm work.", groups:[
+      [{id:"woodchop", name:"DB woodchop low to high",    tg:"8/side",    w:8,  r:8,  hint:"8-12 kg"},
+       {id:"revfly",   name:"Bent-over reverse fly",      tg:"12",        w:5,  r:12, hint:"5-8 kg"}],
+      [{id:"hammer",   name:"Hammer curl (optional)",     tg:"10",        w:12, r:10, hint:"12-16 kg"},
+       {id:"triext",   name:"Overhead triceps extension", tg:"10",        w:14, r:10, hint:"one DB, 14-20 kg"}]
     ]}
   ];
+  // lifts the plan has dropped: named here so sessions already logged still read in the Lift log
+  const SC_RETIRED = [{id:"lunge", name:"DB reverse lunge"}, {id:"hkpress", name:"Half-kneeling single-arm press"}];
   const PRESETS_VER = 12;
   const MOVE_VER = 4;
   const isDigit = t => Object.prototype.hasOwnProperty.call(PUNCH, t);
@@ -3148,7 +3156,7 @@
   });
   resetBtn.addEventListener("click", reset);
   // Visible build tag so it's obvious which version is loaded (caching check).
-  const APP_VERSION = "v56";   // keep in step with CACHE in sw.js
+  const APP_VERSION = "v57";   // keep in step with CACHE in sw.js
   $("appVersion").textContent = "Coach Fred " + APP_VERSION;
   // the HUD status line shows the loaded build instead of decorative hex
   document.querySelector(".hud-sys").innerHTML = "SYS<b>//</b>" + APP_VERSION.toUpperCase();
@@ -4212,10 +4220,12 @@
      its own storage key, so a reload mid-gym loses nothing; finished sessions
      go to stats.lifts and ride in the .coach backup with the rest of stats. */
   let scReturn = false;   // fight rounds were launched from the sheet: come back to it after the summary
-  const SC_EX = SC_BLOCKS.flatMap(b=>b.pairs.flat());
+  const SC_EX = SC_BLOCKS.flatMap(b=>b.groups.flat()).flatMap(ex=>ex.alt ? [ex, ex.alt] : [ex]).concat(SC_RETIRED);
   // Every number that reaches the page goes through here: logs can arrive from an imported backup.
   const scNum = (v, d) => { const n = parseFloat(v); return isFinite(n) && n>=0 ? n : d; };
-  const scFresh = () => ({warm:[], sets:{}, done:{}, cond:{kind:"kb", sw:20, sq:12, r:[]}});
+  const scFresh = () => ({warm:[], sets:{}, done:{}, alt:{}, cond:{kind:"kb", sw:20, sq:12, r:[]}});
+  // the lift a slot is logging: its stand-in when the kit is missing and the swap is on
+  const scEx = slot => (slot.alt && scDraft.alt[slot.id]) ? slot.alt : slot;
   let scDraft = (()=>{ try{ return Object.assign(scFresh(), JSON.parse(store.get("coachfred.sc")||"{}")); }catch(e){ return scFresh(); } })();
   const scSave = () => store.set("coachfred.sc", JSON.stringify(scDraft));
   // the most recent logged sets for an exercise, as [[kg, reps], ...]
@@ -4227,11 +4237,11 @@
   function scVal(ex, i, k){
     const d = (scDraft.sets[ex.id]||[])[i], last = scLast(ex.id);
     const prev = last && (last.sets[i] || last.sets[last.sets.length-1]);
-    return scNum(d && d[k], scNum(prev && prev[k==="w"?0:1], ex[k]));
+    return scNum(d && d[k], scNum(prev && prev[k==="w"?0:1], ex[k] ?? ""));
   }
   function scSetsText(sets, unit){
     const u = unit ? " "+unit : "", ws = [...new Set(sets.map(x=>scNum(x[0],0)))];
-    return ws.length===1 ? `${ws[0]} kg × ${sets.map(x=>scNum(x[1],0)+u).join(", ")}`
+    return ws.length===1 ? `${ws[0] ? ws[0]+" kg × " : ""}${sets.map(x=>scNum(x[1],0)+u).join(", ")}`
                          : sets.map(x=>`${scNum(x[0],0)} kg × ${scNum(x[1],0)}${u}`).join(", ");
   }
   const scCondText = c => {
@@ -4239,22 +4249,23 @@
     return c.kind==="cardio" ? `bike / row ${r}` : `${r} cycles · swings ${scNum(c.sw,0)} kg · squats ${scNum(c.sq,0)} kg`;
   };
   function scRender(msg, kind){
-    const box = (ex,i,k) => `<input class="sc-in" type="number" inputmode="decimal" min="0" step="${k==="w"?"0.5":"1"}" `+
+    const box = (ex,i,k,done) => `<input class="sc-in${done?" done":""}" type="number" inputmode="decimal" min="0" step="${k==="w"?"0.5":"1"}" `+
       `aria-label="${ex.name} ${k==="w"?"kg":(ex.unit||"reps")}, round ${i+1}" data-ex="${ex.id}" data-i="${i}" data-k="${k}" value="${scVal(ex,i,k)}">`;
-    const cell = (ex,i) => `<div class="sc-cell">${box(ex,i,"w")}<i>×</i>${box(ex,i,"r")}</div>`;
-    const exHead = (ex,tag) => { const last = scLast(ex.id);
+    const cell = (ex,i,done) => `<div class="sc-cell">${box(ex,i,"w",done)}<i>×</i>${box(ex,i,"r",done)}</div>`;
+    const exHead = (slot,tag) => { const ex = scEx(slot), last = scLast(ex.id);
       return `<div class="sc-ex"><span>${tag} · ${ex.name}</span><span class="tg">× ${ex.tg}</span></div>`+
-        `<div class="sc-hint">${ex.hint}${last ? ` · last (${histWhen(last.t)}): ${scSetsText(last.sets, ex.unit)}` : ""}</div>`; };
+        `<div class="sc-hint">${[ex.hint, last && `last (${histWhen(last.t)}): ${scSetsText(last.sets, ex.unit)}`].filter(Boolean).join(" · ")}</div>`+
+        (slot.alt ? `<button class="sc-swap" data-swap="${slot.id}">${ex===slot ? `${slot.altIf}: ${slot.alt.name}` : `Back to ${slot.name}`}</button>` : ""); };
     const warm = `<div class="field"><div class="field-label"><span>Warm-up</span><span class="val" style="font-size:15px;">5 min</span></div>`+
       SC_WARM.map((w,i)=>`<label class="sc-chk"><input type="checkbox" data-warm="${i}"${scDraft.warm[i]?" checked":""}>${esc(w)}</label>`).join("")+
       `<div class="backup-row" style="margin-top:8px;"><button data-act="warm">Start 5:00 timer</button></div></div>`;
     const blocks = SC_BLOCKS.map((b,bi)=>`<div class="field"><div class="field-label"><span>${b.title}</span></div>`+
       `<div class="note" style="margin-top:0;">${b.note}</div>`+
-      b.pairs.map((p,pi)=>{ const key = bi+"."+pi, done = scDraft.done[key]||[];
-        return `<div class="sc-pair">${exHead(p[0],"A")}${exHead(p[1],"B")}`+
-          `<div class="sc-row hd"><span></span><span>A · kg × ${p[0].unit||"reps"}</span><span>B · kg × ${p[1].unit||"reps"}</span><span></span></div>`+
-          Array.from({length:b.rounds}, (_,i)=>`<div class="sc-row${done[i]?" done":""}"><span class="rn">${i+1}</span>${cell(p[0],i)}${cell(p[1],i)}`+
-            `<button class="sc-tick" data-tick="${key}" data-i="${i}" aria-label="Round ${i+1} done" aria-pressed="${!!done[i]}">&#10003;</button></div>`).join("")+
+      b.groups.map((g,gi)=>{ const key = bi+"."+gi, done = scDraft.done[key]||[], rs = Array.from({length:b.rounds}, (_,i)=>i);
+        // one line of kg × reps boxes per lift, a column per round, the round's tick under its column
+        return `<div class="sc-pair">`+
+          g.map((slot,k)=>exHead(slot,"ABC"[k])+`<div class="sc-row">${rs.map(i=>cell(scEx(slot),i,done[i])).join("")}</div>`).join("")+
+          `<div class="sc-row">${rs.map(i=>`<button class="sc-tick${done[i]?" done":""}" data-tick="${key}" data-i="${i}" aria-pressed="${!!done[i]}">Round ${i+1} &#10003;</button>`).join("")}</div>`+
           `</div>`; }).join("")+`</div>`).join("");
     const c = scDraft.cond, kb = c.kind!=="cardio", lastC = (stats.lifts||[]).find(x=>x && x.cond);
     const cin = (k,lbl,v) => `<div><label>${lbl}<input class="sc-in" type="number" inputmode="decimal" min="0" step="0.5" data-cond="${k}" value="${v}"></label></div>`;
@@ -4306,9 +4317,9 @@
   }
   function scFinish(){
     const sets = {}; let n = 0;
-    SC_BLOCKS.forEach((b,bi)=>b.pairs.forEach((p,pi)=>(scDraft.done[bi+"."+pi]||[]).forEach((d,i)=>{
+    SC_BLOCKS.forEach((b,bi)=>b.groups.forEach((g,gi)=>(scDraft.done[bi+"."+gi]||[]).forEach((d,i)=>{
       if(!d || i>=b.rounds) return;
-      n++; p.forEach(ex=>(sets[ex.id] = sets[ex.id]||[]).push([scVal(ex,i,"w"), scVal(ex,i,"r")]));
+      g.map(scEx).forEach(ex=>{ n++; (sets[ex.id] = sets[ex.id]||[]).push([scNum(scVal(ex,i,"w"),0), scNum(scVal(ex,i,"r"),0)]); });
     })));
     const c = scDraft.cond, scores = c.r.map(v=>scNum(v,null)).filter(v=>v!=null);
     const cond = scores.length ? {kind:c.kind==="cardio"?"cardio":"kb", sw:scNum(c.sw,0), sq:scNum(c.sq,0), r:scores} : null;
@@ -4318,13 +4329,13 @@
     if(stats.lifts.length>100) stats.lifts.length = 100;   // keep the log bounded
     if(!scDraft.fought) onSessionComplete();               // fight rounds already counted the day
     stats.history = stats.history||[];
-    stats.history.unshift({t:Date.now(), rounds:0, workSecs:0, structure:"Strength", format:"S&C session", lift:{sets:n*2}});
+    stats.history.unshift({t:Date.now(), rounds:0, workSecs:0, structure:"Strength", format:"S&C session", lift:{sets:n}});
     if(stats.history.length>60) stats.history.length = 60;
     awardBadges(); saveStats();
     scDraft = scFresh(); store.set("coachfred.sc", "");
     scStopTimer(); say("Session complete. Good work.", "warm"); lendSoon(3000);
     renderStats(); renderHistory();
-    scRender(`Logged ${n*2} sets. Good work.`);
+    scRender(`Logged ${n} set${n===1?"":"s"}. Good work.`);
   }
   $("scClose").addEventListener("click", scClose);
   $("scBarSkip").addEventListener("click", scStopTimer);
@@ -4341,10 +4352,12 @@
     if(d.tick){
       const a = scDraft.done[d.tick] = scDraft.done[d.tick]||[];
       a[d.i] = !a[d.i]; scSave();
-      b.parentElement.classList.toggle("done", a[d.i]); b.setAttribute("aria-pressed", a[d.i]);
+      b.closest(".sc-pair").querySelectorAll(`[data-i="${d.i}"]`).forEach(el=>el.classList.toggle("done", a[d.i]));
+      b.setAttribute("aria-pressed", a[d.i]);
       if(a[d.i]) scTimer(SC_BLOCKS[+d.tick.split(".")[0]].rest, "Rest", "Rest"); else scStopTimer();
     }
     else if(d.kind){ scDraft.cond.kind = d.kind; scSave(); scRender(); }
+    else if(d.swap){ scDraft.alt[d.swap] = !scDraft.alt[d.swap]; scSave(); scRender(); }
     else if(d.act==="warm") scTimer([300,300], "Warm-up", "Warm up, nice and loose");
     else if(d.act==="fight") scFight();
     else if(d.act==="finish") scFinish();

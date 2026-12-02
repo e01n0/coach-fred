@@ -59,10 +59,10 @@ await load();
 await js(`localStorage.setItem("coachfred.audioOk","1"); localStorage.setItem("coachfred.tutSeen","1")`);
 await load();
 
-// the sheet opens with the whole plan: 3 pairs x 3 rounds + 2 pairs x 2 rounds, 4 boxes a round
+// the sheet opens with the whole plan: 8 lifts x 3 rounds + 4 lifts x 2 rounds, 2 boxes a set
 await openSheet();
 assert.equal(await js(`document.getElementById("scSheet").classList.contains("open")`), true);
-assert.equal(await js(`document.querySelectorAll("#scBody [data-ex]").length`), 52);
+assert.equal(await js(`document.querySelectorAll("#scBody [data-ex]").length`), 64);
 assert.equal(await js(`document.querySelector('[data-ex="goblet"][data-k="w"]').value`), "20");
 assert.equal(await js(`document.getElementById("scBody").scrollWidth <= document.getElementById("scBody").clientWidth`), true, "no sideways scroll at phone width");
 
@@ -85,17 +85,27 @@ await load();
 assert.match(await text("#workoutGrid [data-sc] .sub"), /in progress/);
 await openSheet();
 assert.equal(await js(`document.querySelector('[data-ex="goblet"][data-i="0"][data-k="w"]').value`), "22.5");
-assert.equal(await js(`document.querySelector('[data-tick="0.0"][data-i="0"]').parentElement.classList.contains("done")`), true);
+assert.equal(await js(`document.querySelector('[data-tick="0.0"][data-i="0"]').classList.contains("done")`), true);
+assert.equal(await js(`document.querySelector('[data-ex="goblet"][data-i="0"][data-k="w"]').classList.contains("done")`), true);
+
+// missing kit: the slot swaps to its stand-in lift, which logs under its own id
+assert.equal(await js(`document.querySelector('[data-ex="pulldown"][data-k="w"]').value`), "", "no first guess for the cable stack");
+await js(`document.querySelector('[data-swap="pulldown"]').click()`);
+assert.equal(await js(`document.querySelector('[data-ex="pullover"][data-k="w"]').value`), "14");
+assert.equal(await js(`!!document.querySelector('[data-ex="pulldown"]')`), false);
+assert.match(await text('[data-swap="pulldown"]'), /Back to Lat pulldown/);
+await js(`document.querySelector('[data-tick="0.1"][data-i="0"]').click(); document.getElementById("scBarSkip").click()`);
 
 // finish: the ticked round is logged for both lifts, and seeds next time's boxes
 await js(`document.querySelector('[data-act="finish"]').click()`);
-assert.match(await text("#scStatus"), /Logged 2 sets/);
+assert.match(await text("#scStatus"), /Logged 6 sets/);
 let s = await stats();
-assert.deepEqual(s.lifts[0].sets, { goblet: [[22.5, 8]], row: [[20, 8]] });
-assert.equal(s.history[0].lift.sets, 2);
+assert.deepEqual(s.lifts[0].sets, { pushpress: [[14, 6]], goblet: [[22.5, 8]], row: [[20, 8]], rdl: [[20, 8]], bench: [[16, 10]], pullover: [[14, 10]] });
+assert.equal(s.history[0].lift.sets, 6);
 assert.equal(s.sessions, 1);
 assert.equal(await js(`document.querySelector('[data-ex="goblet"][data-i="2"][data-k="w"]').value`), "22.5");
-assert.match(await text(".sc-hint"), /last \(Today.*22\.5 kg × 8/);
+assert.match(await text("#scBody"), /last \(Today[^)]*\): 22\.5 kg × 8/);
+assert.equal(await js(`!!document.querySelector('[data-ex="pulldown"]')`), true, "the swap is per session");
 assert.equal(await js(`localStorage.getItem("coachfred.sc")`), "");
 
 // nothing ticked: refuse to log an empty session
@@ -127,7 +137,7 @@ assert.match(await text("#scBody details"), /Fight rounds: 4, 3\.5 cycles/);
 // a mangled imported log must not break the sheet or inject markup
 await js(`(()=>{ const st=JSON.parse(localStorage.getItem("coachfred.stats")); st.lifts.unshift({t:"x", sets:{goblet:[null,["<img src=x onerror=window.pwned=1>","2"]]}, cond:{r:"<b>"}}); localStorage.setItem("coachfred.stats", JSON.stringify(st)); })()`);
 await load(); await openSheet();
-assert.equal(await js(`document.querySelectorAll("#scBody [data-ex]").length`), 52);
+assert.equal(await js(`document.querySelectorAll("#scBody [data-ex]").length`), 64);
 assert.equal(await js(`!!window.pwned || !!document.querySelector("#scBody img")`), false);
 
 assert.deepEqual(errors, [], "no page errors");
