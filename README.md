@@ -34,6 +34,10 @@ python3 -m http.server 8080
 # open http://localhost:8080
 ```
 
+To self-host it (for example behind `tailscale serve`), use `python3 serve.py 8096`
+instead. It binds loopback only, sends the same headers as `render.yaml`, and
+refuses dotfiles, so the `.git` folder of a checkout is never served.
+
 ## Quick-start workouts
 **Setup → Workout → Quick start** loads ring-standard sessions in one tap. The
 structures are taken from boxing coaching sources (pro/amateur round formats,
@@ -53,6 +57,31 @@ heavy-bag interval work, FightCamp's HIIT/Tabata/EMOM guidance):
   hybrid session, built on Round by round mode
 - **Triple threat** — 6 × 3:00 cycling bag round / shadow round / bell round,
   all three modes in one session: hit, move, lift
+- **Fight rounds** (3 × 3:00): the strength session's finisher. Quiet rounds
+  with the circuit held on screen: 10 swings, 5 push-ups, 5 goblet squats,
+  cycle until the bell
+- **Strength**: opens the strength session sheet (below)
+
+## Strength session
+**Setup → Workout → Quick start → Strength** opens a self-paced lifting sheet.
+The plan is one full-body dumbbell and kettlebell session: a 5 minute warm-up,
+three strength pairs (3 rounds each), two accessory pairs (2 rounds each), and
+fight rounds to finish.
+
+- Each round has a kg box and a reps box per lift. They start at the plan's
+  first-guess loads, then at whatever you logged last time.
+- Tick a round off and the rest timer starts: 60 to 90s for strength (one bell
+  when the window opens, 3-2-1 and two bells when it shuts), 45s for
+  accessories. Bells follow the **Ring bell** setting; the count is spoken.
+- **Start fight rounds** runs 3 × 3:00 on the main round timer. **Done** on the
+  summary card returns to the sheet for the scores per round.
+- **Finish & log session** saves every ticked round. The **Lift log** at the
+  bottom of the sheet lists the last ten sessions.
+- A session in progress survives a reload. The log lives in `stats.lifts`, so
+  it is in your **.coach** backup.
+
+The plan is the `SC_BLOCKS` constant in `index.html`. `node test_strength.mjs`
+drives the sheet in headless Chrome (needs node 22+ and google-chrome).
 
 ## Round types
 **Setup → Workout → Round type** changes what the corner calls during work:
